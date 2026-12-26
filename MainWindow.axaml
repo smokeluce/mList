@@ -1,14 +1,14 @@
-<fa:FluentWindow
+<Window
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:fa="using:FluentAvalonia.UI.Controls"
     x:Class="mList.MainWindow"
+    Icon="/Assets/mList.png"
     x:CompileBindings="False"
     Width="800"
     Height="450"
     Title="mList">
 
-    <DockPanel Background="Transparent">
+    <DockPanel>
 
         <!-- Menu Bar -->
         <Menu DockPanel.Dock="Top">
@@ -36,12 +36,12 @@
         <!-- Status Bar -->
         <Border DockPanel.Dock="Bottom"
                 Padding="4"
-                Background="Transparent">
+               >
             <TextBlock Text="Ready" />
         </Border>
 
         <!-- Main Layout -->
-        <Grid Background="Transparent">
+        <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="200" MinWidth="120"/>
                 <ColumnDefinition Width="5"/>
@@ -49,7 +49,7 @@
             </Grid.ColumnDefinitions>
 
             <!-- LEFT NAVIGATION PANE -->
-            <Border Background="Transparent"
+            <Border
                     Grid.Column="0"
                     Focusable="True">
 
@@ -107,15 +107,15 @@
             <!-- Items + Notes Panel -->
             <Border Grid.Column="2"
                     Padding="12"
-                    Background="Transparent">
+                   >
 
-                <Grid RowDefinitions="Auto,*,Auto,*">
+                <Grid x:Name="ItemsNotesGrid" RowDefinitions="Auto,*,Auto,120">
 
                     <TextBlock Text="Items"
                                FontWeight="Bold"
                                Margin="0,0,0,8" />
 
-                    <ListBox x:Name="ItemsList">
+                    <ListBox x:Name="ItemsList" Grid.Row="1">
 
                         <!-- Items context menu -->
                         <ListBox.ContextMenu>
@@ -133,17 +133,14 @@
                         </ListBox.ItemTemplate>
                     </ListBox>
 
-                    <TextBlock Text="Notes"
-                               Grid.Row="2"
-                               FontWeight="Bold"
-                               Margin="0,12,0,4" />
+                    <Grid Grid.Row="2" ColumnDefinitions="*,Auto"><GridSplitter Grid.Column="0" Height="5" ResizeDirection="Rows" ShowsPreview="True" VerticalAlignment="Center" /><ToggleButton Grid.Column="1" x:Name="NotesToggle" ToolTip.Tip="Show/Hide Notes" IsChecked="True" Grid.Row="2" HorizontalAlignment="Right" Width="36" Height="36" CornerRadius="18" Margin="8,4,0,4"><Image Source="/Assets/notes-toggle.png" Width="20" Height="20"/></ToggleButton></Grid>
 
                     <TextBox x:Name="NotesBox"
                              Grid.Row="3"
                              AcceptsReturn="True"
                              TextWrapping="Wrap"
                              ScrollViewer.VerticalScrollBarVisibility="Auto"
-                             Height="200" />
+                             Padding="8" MinHeight="80" />
 
                 </Grid>
 
@@ -152,4 +149,4 @@
         </Grid>
 
     </DockPanel>
-</fa:FluentWindow>
+</Window>

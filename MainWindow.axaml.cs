@@ -1,3 +1,4 @@
+using System.Reflection;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -9,7 +10,6 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Controls.Primitives;
 
-using FluentAvalonia.UI.Controls;
 
 namespace mList;
 
@@ -32,6 +32,8 @@ public partial class MainWindow : Window
         // MENU EVENTS
         // -------------------------
 
+        bool showNotes=Settings.NotesVisible; NotesToggle.IsChecked=showNotes; NotesBox.IsVisible=showNotes; ItemsNotesGrid.RowDefinitions[3].Height=new Avalonia.Controls.GridLength(showNotes?120:0);
+        NotesToggle.Click += (_, _) => { bool show=NotesToggle.IsChecked==true; Settings.NotesVisible=show; NotesBox.IsVisible=show; ItemsNotesGrid.RowDefinitions[3].Height=new Avalonia.Controls.GridLength(show?120:0); };
         MenuSearchList.Click += (_, _) => OpenSearchList();
         MenuCurrentSection.Click += (_, _) => OpenCurrentSection();
         MenuPrint.Click += (_, _) => PrintItems();
@@ -179,6 +181,7 @@ public partial class MainWindow : Window
 
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
+        if (e.Key == Key.F3) { OpenSearchList(); e.Handled=true; }
         if (e.Key == Key.S && e.KeyModifiers == KeyModifiers.Control)
         {
             AddSection();
@@ -219,14 +222,11 @@ public partial class MainWindow : Window
 
 private async void AddSection()
 {
-var dlg = new AddSectionDialog();
-var result = await dlg.ShowAsync();
-
-    if (result == ContentDialogResult.Primary &&
-        !string.IsNullOrWhiteSpace(dlg.SectionName))
+var dlg = new SimpleDialog("Add Section","Enter a name for the new section:",true);
+    if (await dlg.ShowDialogAsync(this) && !string.IsNullOrWhiteSpace(dlg.InputText))
     {
         // ⭐ Now returns a Section object
-        var added = SectionsRepository.AddSection(dlg.SectionName);
+        var added = SectionsRepository.AddSection(dlg.InputText!);
 
         // Reload the list
         LoadSections();
@@ -242,30 +242,20 @@ private async void DeleteSection()
     if (SectionsList.SelectedItem is not Section section)
         return;
 
-    var dlg = new ContentDialog
-    {
-        Title = "Delete Section",
-        Content = $"Delete section \"{section.Name}\"?\nThis operation cannot be undone.",
-        PrimaryButtonText = "Delete",
-        CloseButtonText = "Cancel"
-    };
-
-    var result = await dlg.ShowAsync();
-
-    if (result == ContentDialogResult.Primary)
+    var dlg = new SimpleDialog("Delete Section",$"Delete section \"{section.Name}\"?\nThis operation cannot be undone.");
+    if (await dlg.ShowDialogAsync(this))
     {
         SectionsRepository.DeleteSection(section.Id);
         LoadSections();
     }
 }
 
-    private void RenameSection()
+    private async void RenameSection()
     {
-        if (SectionsList.SelectedItem is not Section section)
-            return;
-
-        var dlg = new RenameSectionDialog(section.Name);
-        dlg.ShowAsync();
+        if (SectionsList.SelectedItem is not Section section) return;
+        var dlg = new SimpleDialog("Rename Section","New name:",true,section.Name);
+        if (await dlg.ShowDialogAsync(this) && !string.IsNullOrWhiteSpace(dlg.InputText))
+        { SectionsRepository.RenameSection(section.Id, dlg.InputText); LoadSections(); }
     }
 
     // -------------------------
@@ -296,13 +286,10 @@ private async void DeleteSection()
         if (SectionsList.SelectedItem is not Section section)
             return;
 
-        var dlg = new AddItemDialog();
-var result = await dlg.ShowAsync();
-
-        if (result == ContentDialogResult.Primary &&
-            !string.IsNullOrWhiteSpace(dlg.ItemName))
+        var dlg = new SimpleDialog("Add Item","Item name:",true);
+        if (await dlg.ShowDialogAsync(this) && !string.IsNullOrWhiteSpace(dlg.InputText))
         {
-            ItemsRepository.AddItem(section.Id, dlg.ItemName);
+            ItemsRepository.AddItem(section.Id, dlg.InputText!);
             LoadItemsForSelectedSection();
         }
     }
@@ -312,16 +299,8 @@ var result = await dlg.ShowAsync();
         if (ItemsList.SelectedItem is not Item item)
             return;
 
-        var dlg = new ContentDialog
-        {
-            Title = "Delete Item",
-            Content = $"Delete item \"{item.Title}\"?\nThis operation cannot be undone.",
-            PrimaryButtonText = "Delete",
-            CloseButtonText = "Cancel"
-        };
-
-        var result = await dlg.ShowAsync();
-        if (result == ContentDialogResult.Primary)
+        var dlg = new SimpleDialog("Delete Item",$"Delete item \"{item.Title}\"?\nThis operation cannot be undone.");
+        if (await dlg.ShowDialogAsync(this))
         {
             ItemsRepository.DeleteItem(item.Id);
             LoadItemsForSelectedSection();
@@ -333,13 +312,10 @@ var result = await dlg.ShowAsync();
         if (ItemsList.SelectedItem is not Item item)
             return;
 
-        var dlg = new RenameItemDialog(item.Title);
-        var result = await dlg.ShowAsync();
-
-        if (result == ContentDialogResult.Primary &&
-            !string.IsNullOrWhiteSpace(dlg.NewName))
+        var dlg = new SimpleDialog("Rename Item","New name:",true,item.Title);
+        if (await dlg.ShowDialogAsync(this) && !string.IsNullOrWhiteSpace(dlg.InputText))
         {
-            ItemsRepository.UpdateItem(item.Id, dlg.NewName, item.Notes);
+            ItemsRepository.UpdateItem(item.Id, dlg.InputText!, item.Notes);
             LoadItemsForSelectedSection();
         }
     }
@@ -350,63 +326,50 @@ var result = await dlg.ShowAsync();
 
     private void OpenSearchList()
     {
-        var dlg = new SearchListDialog();
-        dlg.ShowAsync();
+        var dlg = new SearchDialog(_sections, id => ItemsRepository.GetItemsForSection(id));
+        dlg.Closed+=(_,_)=>{ if(dlg.Selected is {} sel){ var sec=_sections.FirstOrDefault(x=>x.Name==sel.section); if(sec!=null){SectionsList.SelectedItem=sec; LoadItemsForSelectedSection(); ItemsList.SelectedItem=_items.FirstOrDefault(i=>i.Title==sel.item);} } }; dlg.ShowDialog(this);
     }
 
     private void OpenCurrentSection()
     {
-        var dlg = new CurrentSectionDialog();
-        dlg.ShowAsync();
+        var dlg = new SimpleDialog("Current Section",(SectionsList.SelectedItem as Section)?.Name ?? "None");
+        _ = dlg.ShowDialogAsync(this);
     }
 
     private void PrintItems()
     {
-        var dlg = new ContentDialog
-        {
-            Title = "Print",
-            Content = "Print functionality not implemented yet.",
-            PrimaryButtonText = "OK"
-        };
-
-        dlg.ShowAsync();
+        var dlg = new SimpleDialog("Print","Print functionality not implemented yet."); _ = dlg.ShowDialogAsync(this);
     }
 
-    private void ExportItems()
+    private async void ExportItems()
     {
-        var dlg = new ContentDialog
-        {
-            Title = "Export Items",
-            Content = "Export functionality not implemented yet.",
-            PrimaryButtonText = "OK"
-        };
-
-        dlg.ShowAsync();
+        var section = SectionsList.SelectedItem as Section;
+        if (section == null) return;
+        var items = ItemsRepository.GetItemsForSection(section.Id);
+        var picker = await StorageProvider.SaveFilePickerAsync(new Avalonia.Platform.Storage.FilePickerSaveOptions{Title="Export HTML", SuggestedFileName=section.Name+".html"});
+        if (picker == null) return;
+        string dark = "body{background:#111;color:#eee;font-family:sans-serif}h1{font-size:24px}"; string toggle="<button onclick=document.body.classList.toggle(\'light\')>Toggle</button><style>.light{background:#fff;color:#111}</style>";
+        string html = $"<!DOCTYPE html><html><head><meta charset=utf-8><title>{section.Name}</title><style>{dark}</style></head><body><h1>{section.Name}</h1>{toggle}" + string.Join("<br>", items.Select(i=>System.Net.WebUtility.HtmlEncode(i.Title))) + "</body></html>";
+        await using var stream = await picker.OpenWriteAsync();
+        await stream.WriteAsync(System.Text.Encoding.UTF8.GetBytes(html));
     }
 
     private void OpenPreferences()
     {
-        var dlg = new PreferencesDialog();
-        dlg.ShowAsync();
+        var dlg = new SimpleDialog("Preferences","Preferences coming soon.");
+        _ = dlg.ShowDialogAsync(this);
     }
 
     private void ShowAboutDialog()
     {
-        var dlg = new ContentDialog
-        {
-            Title = "About mList",
-            Content = "mList\nVersion 1.0\n\nA modern reimagining of the classic Delphi application.",
-            PrimaryButtonText = "OK"
-        };
-
-        dlg.ShowAsync();
+        var dlg = new SimpleDialog("About mList", new StackPanel{Children={new Image{Source=new Avalonia.Media.Imaging.Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri("avares://mList/Assets/mList-about-dark.png"))), Width=359}, new TextBlock{Text=$"mList\nVersion 1.1.0 Build {System.Reflection.Assembly.GetExecutingAssembly().GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>()?.InformationalVersion}\n\nList / Collection Manager\nRemade in Avalonia\n\nPaul Swonger", TextAlignment=Avalonia.Media.TextAlignment.Center}}}); _ = dlg.ShowDialogAsync(this);
     }
 
     private void OpenDocumentation()
     {
         Process.Start(new ProcessStartInfo
         {
-            FileName = "https://your-docs-url-here",
+            FileName = "https://github.com/smokeluce/mList#readme",
             UseShellExecute = true
         });
     }
@@ -415,7 +378,7 @@ var result = await dlg.ShowAsync();
     {
         Process.Start(new ProcessStartInfo
         {
-            FileName = "https://your-website-url-here",
+            FileName = "https://github.com/smokeluce/mList",
             UseShellExecute = true
         });
     }

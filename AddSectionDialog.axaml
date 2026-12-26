@@ -1,0 +1,16 @@
+<fa:ContentDialog
+    x:Class="mList.AddSectionDialog"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:fa="using:FluentAvalonia.UI.Controls"
+    Title="Add Section"
+    PrimaryButtonText="Add"
+    CloseButtonText="Cancel"
+    DefaultButton="Primary">
+
+    <StackPanel Margin="12">
+        <TextBlock Text="Enter a name for the new section:"/>
+        <TextBox x:Name="SectionNameBox" Width="250" />
+    </StackPanel>
+
+</fa:ContentDialog>

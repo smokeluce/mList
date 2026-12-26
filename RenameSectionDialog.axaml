@@ -1,0 +1,16 @@
+<ui:ContentDialog
+    x:Class="mList.RenameSectionDialog"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="using:FluentAvalonia.UI.Controls"
+    Title="Rename Section"
+    PrimaryButtonText="Save"
+    CloseButtonText="Cancel"
+    DefaultButton="Primary">
+
+    <StackPanel Spacing="12">
+        <TextBlock Text="Enter a new name for this section:"/>
+        <TextBox x:Name="NewNameBox" Width="250" />
+    </StackPanel>
+
+</ui:ContentDialog>
